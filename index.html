@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Apple Intelligence 學生任務配對</title>
+    <style>
+:root {
+  --bg: #f3efe5; --ink: #111114; --muted: #66666f; --panel: #ffffff;
+  --line: #d8d0c1; --blue: #3d8bff; --green: #4fc05d; --yellow: #ffd84d;
+  --purple: #8a5bd5; --orange: #ffae55; --danger: #d74242; --radius: 18px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; min-height: -webkit-fill-available;
+  color: var(--ink);
+  font-family: Arial, "PingFang HK", "Microsoft JhengHei", sans-serif;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(61,139,255,0.12), transparent 28%),
+    radial-gradient(circle at 80% 20%, rgba(255,216,77,0.16), transparent 24%),
+    linear-gradient(135deg, #f8f4ea, var(--bg));
+  overflow-x: hidden;
+}
+button { font: inherit; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+.game-shell {
+  width: min(1180px, calc(100vw - 32px)); min-height: calc(100vh - 32px);
+  margin: 16px auto; border: 3px solid var(--ink); border-radius: 28px;
+  background: rgba(255,255,255,0.72); box-shadow: 0 18px 40px rgba(17,17,20,0.12);
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.screen { display: none; min-height: calc(100vh - 38px); padding: clamp(22px,4vw,52px); }
+.screen-active { display: block; }
+.brand-strip {
+  display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px;
+  border: 2px solid var(--ink); border-radius: 999px; background: var(--panel);
+  font-size: 14px; font-weight: 900;
+}
+.brand-dot {
+  width: 12px; height: 12px; border-radius: 50%; background: var(--blue);
+  box-shadow: 18px 0 0 var(--yellow), 36px 0 0 var(--green);
+}
+.hero-layout {
+  display: grid; grid-template-columns: minmax(0,1fr) 340px;
+  gap: 48px; align-items: center; min-height: 650px;
+}
+.eyebrow, .hud-label, .round-label {
+  margin: 0 0 10px; color: var(--blue); font-size: 13px; font-weight: 900; text-transform: uppercase;
+}
+h1, h2 { margin: 0; font-size: clamp(38px,7vw,74px); line-height: 1.02; }
+h2 { font-size: clamp(28px,4vw,48px); }
+.lead { max-width: 720px; margin: 22px 0 32px; color: #3a3a40; font-size: clamp(18px,2vw,23px); line-height: 1.45; font-weight: 700; }
+.primary-button, .secondary-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 160px; min-height: 52px; padding: 0 22px;
+  border: 3px solid var(--ink); border-radius: 999px; color: var(--ink); background: var(--yellow);
+  font-size: 17px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 0 var(--ink);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  touch-action: manipulation; -webkit-appearance: none; appearance: none;
+}
+.secondary-button { background: var(--panel); }
+.primary-button:hover, .secondary-button:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+.primary-button:active, .secondary-button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.primary-button.small { min-width: 132px; min-height: 44px; font-size: 15px; }
+.device-card {
+  width: 330px; height: 560px; padding: 22px;
+  border: 4px solid var(--ink); border-radius: 42px; background: #111114; transform: rotate(2deg);
+}
+.device-top { width: 92px; height: 18px; margin: 0 auto 22px; border-radius: 999px; background: #2c2c32; }
+.device-screen { display: grid; gap: 18px; }
+.mini-card { height: 88px; border-radius: 22px; border: 2px solid rgba(255,255,255,0.25); }
+.mini-card.yellow { background: var(--yellow); }
+.mini-card.blue   { background: var(--blue); }
+.mini-card.green  { background: var(--green); }
+.mini-card.purple { background: var(--purple); }
+.hud { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: end; margin-bottom: 24px; }
+.progress-track { width: 100%; height: 16px; overflow: hidden; border: 2px solid var(--ink); border-radius: 999px; background: var(--panel); }
+.progress-bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); transition: width 0.25s ease; }
+.score-box { display: flex; align-items: baseline; gap: 6px; min-width: 110px; padding: 10px 16px; border: 3px solid var(--ink); border-radius: 16px; background: var(--yellow); font-weight: 900; }
+.score-box span { font-size: 34px; }
+.scenario-panel { display: grid; grid-template-columns: 96px 1fr; gap: 22px; align-items: center; padding: 24px; border: 3px solid var(--ink); border-radius: var(--radius); background: var(--panel); }
+.student-avatar { width: 96px; height: 96px; border: 3px solid var(--ink); border-radius: 28px; background: var(--blue); position: relative; }
+.student-avatar::before, .student-avatar::after { content: ""; position: absolute; background: var(--ink); }
+.student-avatar::before { width: 34px; height: 34px; left: 28px; top: 18px; border-radius: 50%; }
+.student-avatar::after  { width: 58px; height: 24px; left: 18px; bottom: 18px; border-radius: 999px 999px 10px 10px; }
+.scenario-panel p:not(.round-label) { margin: 12px 0 0; color: #3b3b42; font-size: 19px; line-height: 1.45; font-weight: 700; }
+.choice-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-top: 20px; }
+.choice-card {
+  display: grid; gap: 8px; min-height: 128px; padding: 18px;
+  border: 3px solid var(--ink); border-radius: var(--radius); background: var(--panel);
+  text-align: left; cursor: pointer; box-shadow: 0 4px 0 var(--ink);
+  transition: transform 0.14s ease, background 0.14s ease;
+  touch-action: manipulation; -webkit-appearance: none; appearance: none;
+}
+.choice-card:hover  { transform: translateY(-2px); background: #fff9df; }
+.choice-card:disabled { cursor: default; }
+.choice-card.correct { background: #e3f8e6; }
+.choice-card.wrong   { background: #ffe7e7; }
+.choice-title { font-size: 21px; font-weight: 900; }
+.choice-description { color: var(--muted); font-size: 15px; font-weight: 700; line-height: 1.35; }
+.feedback-panel {
+  display: grid; grid-template-columns: 74px 1fr; gap: 18px; align-items: start;
+  margin-top: 22px; padding: 20px; border: 3px solid var(--ink); border-radius: var(--radius);
+  background: #111114; color: #ffffff;
+}
+.feedback-panel[hidden] { display: none; }
+.feedback-status { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 18px; background: var(--yellow); color: var(--ink); font-size: 32px; font-weight: 900; }
+.feedback-panel h3 { margin: 0; color: var(--yellow); font-size: 24px; }
+.feedback-panel p  { margin: 8px 0 0; color: #e7e7e7; font-size: 17px; line-height: 1.45; font-weight: 700; }
+.talk-track { padding: 12px 14px; border-left: 5px solid var(--yellow); background: rgba(255,255,255,0.08); }
+.feedback-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.demo-toggle {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+  border: 2px solid rgba(255,255,255,0.3); border-radius: 999px;
+  background: rgba(255,255,255,0.1); color: #ffffff; font-size: 15px; font-weight: 900;
+  cursor: pointer; touch-action: manipulation; transition: background 0.15s ease;
+}
+.demo-toggle:hover { background: rgba(255,255,255,0.18); }
+.demo-toggle .arrow { transition: transform 0.2s ease; display: inline-block; }
+.demo-toggle.open .arrow { transform: rotate(180deg); }
+.demo-panel { margin-top: 14px; border-radius: 14px; overflow: hidden; border: 2px solid rgba(255,255,255,0.15); }
+.demo-panel[hidden] { display: none; }
+.demo-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+.demo-header.available { background: #1a3a1f; }
+.demo-header.coming    { background: #1e1a3a; }
+.demo-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 900; white-space: nowrap; }
+.demo-badge.available { background: var(--green); color: #111114; }
+.demo-badge.coming    { background: var(--purple); color: #ffffff; }
+.demo-header-text { color: #ffffff; font-size: 16px; font-weight: 900; }
+.demo-body { padding: 16px; background: rgba(255,255,255,0.05); }
+.demo-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.demo-step { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.step-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(79,192,93,0.3); color: #ffffff; font-size: 13px; font-weight: 900; flex-shrink: 0; }
+.demo-header.coming ~ .demo-body .step-num { background: rgba(138,91,213,0.3); }
+.step-text { color: #e7e7e7; font-size: 15px; font-weight: 700; line-height: 1.45; padding-top: 4px; }
+.step-text strong { color: #ffffff; }
+.demo-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.08); color: #cccccc; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.wwdc-callout { display: grid; gap: 12px; padding: 16px; border-radius: 12px; background: rgba(138,91,213,0.15); border: 1px solid rgba(138,91,213,0.4); }
+.wwdc-callout-title { margin: 0; color: #c8a8ff; font-size: 15px; font-weight: 900; }
+.wwdc-callout-body  { margin: 0; color: #e7e7e7; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.wwdc-link {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+  background: rgba(138,91,213,0.3); border: 1px solid rgba(138,91,213,0.5);
+  color: #c8a8ff; font-size: 13px; font-weight: 900; text-decoration: none;
+  width: fit-content; transition: background 0.15s;
+}
+.wwdc-link:hover { background: rgba(138,91,213,0.45); }
+.result-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin: 26px 0; }
+.result-card { min-height: 150px; padding: 18px; border: 3px solid var(--ink); border-radius: var(--radius); background: var(--panel); }
+.result-card h3 { margin: 0 0 8px; font-size: 20px; }
+.result-card p  { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.4; font-weight: 700; }
+.result-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+@media (max-width: 820px) {
+  .game-shell { width: 100%; min-height: 100vh; min-height: -webkit-fill-available; margin: 0; border: 0; border-radius: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .screen { min-height: 100vh; min-height: -webkit-fill-available; padding: 22px; }
+  .hero-layout, .choice-grid, .result-grid { grid-template-columns: 1fr; }
+  .hero-layout { gap: 22px; min-height: auto; }
+  .device-card { width: min(320px,100%); height: auto; min-height: 430px; transform: none; }
+  .scenario-panel, .feedback-panel { grid-template-columns: 1fr; }
+  .student-avatar { width: 74px; height: 74px; border-radius: 22px; }
+  .student-avatar::before { width: 26px; height: 26px; left: 23px; top: 14px; }
+  .student-avatar::after  { width: 44px; height: 18px; left: 14px; bottom: 14px; }
+  .choice-card { min-height: 100px; }
+  .primary-button, .secondary-button { min-height: 56px; font-size: 18px; }
+  .demo-step { grid-template-columns: 26px 1fr; }
+}
+    </style>
+  </head>
+  <body>
+    <main class="game-shell" aria-live="polite">
+
+      <section id="startScreen" class="screen screen-active">
+        <div class="brand-strip">
+          <span class="brand-dot"></span>
+          <span>Apple Intelligence 學生客人分享遊戲</span>
+        </div>
+        <div class="hero-layout">
+          <div class="hero-copy">
+            <p class="eyebrow">Student Customer Mission</p>
+            <h1>幫學生搵到最有用的 AI 幫手</h1>
+            <p class="lead">讀完情境，選擇最適合的 Apple Intelligence 功能。每題完成後會示範點樣即時做到，或介紹 WWDC 2026 預告的下個版本新功能。</p>
+            <button id="startButton" class="primary-button">開始任務</button>
+          </div>
+          <div class="device-card" aria-hidden="true">
+            <div class="device-top"></div>
+            <div class="device-screen">
+              <div class="mini-card yellow"></div>
+              <div class="mini-card blue"></div>
+              <div class="mini-card green"></div>
+              <div class="mini-card purple"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="playScreen" class="screen">
+        <header class="hud">
+          <div>
+            <p class="hud-label">任務進度</p>
+            <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+          </div>
+          <div class="score-box"><span id="scoreValue">0</span><small>分</small></div>
+        </header>
+        <section class="scenario-panel">
+          <div class="student-avatar" id="studentAvatar" aria-hidden="true"></div>
+          <div>
+            <p class="round-label" id="roundLabel">任務 1 / 6</p>
+            <h2 id="scenarioTitle"></h2>
+            <p id="scenarioText"></p>
+          </div>
+        </section>
+        <section class="choice-grid" id="choiceGrid" aria-label="選擇最適合的 Apple Intelligence 幫助"></section>
+        <section id="feedbackPanel" class="feedback-panel" hidden>
+          <div class="feedback-status" id="feedbackStatus"></div>
+          <div>
+            <h3 id="feedbackTitle"></h3>
+            <p id="feedbackBody"></p>
+            <p class="talk-track" id="talkTrack"></p>
+            <div class="feedback-actions">
+              <button id="demoToggle" class="demo-toggle">📱 點樣示範 <span class="arrow">▾</span></button>
+              <button id="nextButton" class="primary-button small">下一個情境</button>
+            </div>
+            <div id="demoPanel" class="demo-panel" hidden>
+              <div id="demoHeader" class="demo-header">
+                <span id="demoBadge" class="demo-badge"></span>
+                <span id="demoHeaderText" class="demo-header-text"></span>
+              </div>
+              <div class="demo-body" id="demoBody"></div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section id="resultScreen" class="screen">
+        <p class="eyebrow">Mission Complete</p>
+        <h2 id="resultTitle">完成任務</h2>
+        <p id="resultSummary" class="lead"></p>
+        <div class="result-grid" id="resultGrid"></div>
+        <div class="result-actions">
+          <button id="restartButton" class="primary-button">再玩一次</button>
+          <button id="copyButton" class="secondary-button">複製分享重點</button>
+        </div>
+      </section>
+
+    </main>
+    <script>
+const tools = [
+  { id:"pdf",      title:"PDF 摘要",          description:"把長教材、報告或講義整理成重點。" },
+  { id:"quiz",     title:"溫習測驗生成器",      description:"根據筆記生成選擇題和短答題。" },
+  { id:"morning",  title:"早上摘要",            description:"整合天氣、行程和提醒事項。" },
+  { id:"actions",  title:"會議/小組動作項目",   description:"從會議或小組記錄抽出待辦事項。" },
+  { id:"writing",  title:"寫作與改寫",          description:"把想法整理成文章、電郵或報告草稿。" },
+  { id:"compare",  title:"文字差異摘要",        description:"把兩段文字貼入，讓 AI 說出兩個版本的主要差異重點。" },
+  { id:"shortcut", title:"配合模型開始使用",    description:"用 Apple Intelligence 把多步驟流程自動化。" },
+  { id:"recipe",   title:"現有食材食譜",        description:"用現有食材生成簡單食譜。" },
+];
+
+const missions = [
+  {
+    avatar:"#3d8bff",
+    title:"學生收到 42 頁 PDF 講義",
+    text:"客人明天要小測，但今晚只剩 30 分鐘。他想先知道講義重點，再決定要讀哪幾章。",
+    answer:"pdf",
+    feedback:"Writing Tools 的 Summarize 功能現已可用，適合學生快速把長文件轉成可讀重點，再決定要深入閱讀哪部分。",
+    talk:"你可以同學生講：先用 Summarize 抓重點，再回到原文核對重要段落，這樣不會盲目由第一頁讀到最後一頁。",
+    demo:{
+      type:"steps", available:true,
+      badge:"✅ 現在可用",
+      header:"iOS 18.4+ 已支援｜需先開啟 Apple Intelligence",
+      steps:[
+        "打開 <strong>Files</strong> App，點選 PDF 開啟",
+        "在文件內 <strong>長按任何文字</strong>，選取後點「Select All」選取全文",
+        "彈出選單向右捲，點選 <strong>「Writing Tools」</strong>",
+        "選擇 <strong>「Summarize」（摘要）</strong>",
+        "Apple Intelligence 即時生成重點摘要，可複製或儲存到 Notes",
+      ],
+      note:"⚠️ 注意：掃描版 PDF（無文字圖層）未必能選取文字。需先確認設定 → Apple Intelligence 已開啟。",
+    },
+  },
+  {
+    avatar:"#8a5bd5",
+    title:"學生讀完筆記但不知道自己識幾多",
+    text:"客人說他有溫習，但不知道考試會怎樣問。他想用更主動的方法測試自己。",
+    answer:"quiz",
+    feedback:"現時 Apple Intelligence 的 Writing Tools 可協助整理筆記重點，但自動生成測驗題目屬於 WWDC 2026 預告 iOS 27 的強化方向，具體功能以正式發布為準。",
+    talk:"介紹重點：Apple Intelligence 現時可幫你整理筆記重點，令你更清楚自己掌握了甚麼，iOS 27 將進一步強化這方面的能力。",
+    demo:{
+      type:"wwdc", available:false,
+      badge:"🔜 iOS 27 預告中",
+      header:"WWDC 2026 預告｜具體功能待正式發布",
+      wwdcDirection:"WWDC 2026 預告 iOS 27 將強化 Apple Intelligence 與 Notes 的深度整合，令 AI 能更主動地協助處理筆記內容，包括生成練習題等學習輔助功能。具體功能和操作步驟以 Apple 正式發布為準。",
+      currentAlternative:"現時可用方法：在 Notes 選取筆記文字 → Writing Tools → Summarize，把內容整理成重點後，再自己根據重點出題測試自己。",
+      link:"https://www.apple.com/os/ios/",
+      linkText:"了解 iOS 27 Preview →",
+    },
+  },
+  {
+    avatar:"#ffd84d",
+    title:"學生早上經常漏帶東西",
+    text:"客人上學前要看天氣、上課時間、功課提醒和社團活動，但經常漏看其中一項。",
+    answer:"morning",
+    feedback:"現時可透過 Shortcuts 整合天氣、行程、提醒成早晨通知。WWDC 2026 預告 iOS 27 將為 Apple Intelligence 帶來更主動的每日資訊整合能力。",
+    talk:"可說：你可以早上直接睇一段摘要，知道今日有咩堂、要帶咩、會唔會落雨，Shortcuts 而家已經可以做到。",
+    demo:{
+      type:"wwdc", available:false,
+      badge:"🔜 iOS 27 預告中",
+      header:"WWDC 2026 預告｜具體功能待正式發布",
+      wwdcDirection:"WWDC 2026 預告 iOS 27 的 Apple Intelligence 將能更主動地整合用戶的日常資訊，包括行程、提醒和環境資訊。具體設定方式和功能細節以 Apple 正式發布為準。",
+      currentAlternative:"現時可用方法：在 Shortcuts 建立「早上自動化」，設定時間觸發，分別讀取 Weather、Calendar、Reminders 再組合成通知。",
+      link:"https://www.apple.com/os/ios/",
+      linkText:"了解 iOS 27 Preview →",
+    },
+  },
+  {
+    avatar:"#4fc05d",
+    title:"小組 project 開完會後無人記得跟進",
+    text:"客人和同學用 Notes 記低討論內容，但之後不知道誰要做甚麼。",
+    answer:"actions",
+    feedback:"iOS 18 的 Writing Tools 可協助整理筆記重點，再手動轉為 Reminders。WWDC 2026 預告 iOS 27 將進一步強化 Notes 的 AI 動作項目提取能力。",
+    talk:"介紹重點：開會後不是只保存筆記，而是把筆記重點整理出來，再轉成 Reminders 跟進，Writing Tools 現在已經可以幫你做第一步。",
+    demo:{
+      type:"steps", available:true,
+      badge:"✅ 現在可用",
+      header:"iOS 18.4+ 已支援｜Notes + Writing Tools + Reminders",
+      steps:[
+        "打開 <strong>Notes</strong>，完成會議記錄後，選取全部文字",
+        "點選 <strong>「Writing Tools」→「Summarize」</strong> 生成摘要",
+        "根據摘要，手動在 <strong>Reminders</strong> 新增各人待辦事項",
+        "設定負責人名稱、截止日期，方便小組跟進",
+      ],
+      note:"💡 WWDC 2026 預告 iOS 27 將進一步強化 Notes 的 Action Items 自動提取能力。詳情參考 apple.com/os/ios",
+    },
+  },
+  {
+    avatar:"#ffae55",
+    title:"學生寫申請信或英文電郵卡住",
+    text:"客人有想法，但不知道怎樣寫得清楚、有禮貌，而且不想完全交給 AI 代寫。",
+    answer:"writing",
+    feedback:"Writing Tools 現已可用，支援 Rewrite、Proofread、Make Friendly、Make Professional，適合學生整理草稿表達。WWDC 2026 預告 iOS 27 將帶來更多語氣風格選擇。",
+    talk:"避免說 AI 代替學生寫功課。更好講法：它幫你整理表達方式，但內容和想法仍然要你自己確認和修改。",
+    demo:{
+      type:"steps", available:true,
+      badge:"✅ 現在可用",
+      header:"iOS 18.4+ 已支援｜Writing Tools 系統層面功能",
+      steps:[
+        "在 <strong>任何文字輸入框</strong>（Mail、Notes、Pages 等）輸入草稿想法",
+        "選取文字後，點選 <strong>「Writing Tools」</strong>",
+        "選擇用途：<strong>Rewrite（改寫）/ Proofread（校對）/ Make Friendly / Make Professional</strong>",
+        "對比前後版本，自己決定保留哪個，再做最後修改",
+      ],
+      note:"💡 重要：Writing Tools 只幫你改善表達方式，內容和論點仍需學生自己提供。WWDC 2026 預告 iOS 27 將帶來更多語氣風格選擇，詳情參考 apple.com/os/ios",
+    },
+  },
+  {
+    avatar:"#5bb6ff",
+    title:"學生想知道兩段報告文字有何不同",
+    text:"客人和組員各自寫了同一段報告，想快速知道兩個版本表達上有甚麼主要差異，再決定保留哪一個。",
+    answer:"compare",
+    feedback:"現時 Apple Intelligence 未有原生的文件版本比較功能。WWDC 2026 預告 iOS 27 將強化 Apple Intelligence 對文字內容的理解和比較能力，具體功能以正式發布為準。",
+    talk:"可說：iOS 27 預告會有更強的文字比較能力，現時可先用 Writing Tools 分別整理兩個版本的重點，再自己比對決定保留哪個。",
+    demo:{
+      type:"wwdc", available:false,
+      badge:"🔜 iOS 27 預告中",
+      header:"WWDC 2026 預告｜具體功能待正式發布",
+      wwdcDirection:"WWDC 2026 預告 iOS 27 的 Apple Intelligence 將強化對文字內容的理解和比較能力。具體功能名稱和操作步驟以 Apple 正式發布為準。",
+      currentAlternative:"現時可用方法：分別用 Writing Tools → Summarize 整理版本 A 和版本 B 的重點，再自己對比兩份摘要，決定保留哪個版本或合併優點。",
+      link:"https://www.apple.com/os/ios/",
+      linkText:"了解 iOS 27 Preview →",
+    },
+  },
+];
+
+let current=0, score=0, locked=false, demoOpen=false;
+const correctTools=[];
+
+const startScreen   = document.querySelector("#startScreen");
+const playScreen    = document.querySelector("#playScreen");
+const resultScreen  = document.querySelector("#resultScreen");
+const startButton   = document.querySelector("#startButton");
+const restartButton = document.querySelector("#restartButton");
+const copyButton    = document.querySelector("#copyButton");
+const scoreValue    = document.querySelector("#scoreValue");
+const progressBar   = document.querySelector("#progressBar");
+const roundLabel    = document.querySelector("#roundLabel");
+const scenarioTitle = document.querySelector("#scenarioTitle");
+const scenarioText  = document.querySelector("#scenarioText");
+const studentAvatar = document.querySelector("#studentAvatar");
+const choiceGrid    = document.querySelector("#choiceGrid");
+const feedbackPanel = document.querySelector("#feedbackPanel");
+const feedbackStatus= document.querySelector("#feedbackStatus");
+const feedbackTitle = document.querySelector("#feedbackTitle");
+const feedbackBody  = document.querySelector("#feedbackBody");
+const talkTrack     = document.querySelector("#talkTrack");
+const nextButton    = document.querySelector("#nextButton");
+const demoToggle    = document.querySelector("#demoToggle");
+const demoPanel     = document.querySelector("#demoPanel");
+const demoHeader    = document.querySelector("#demoHeader");
+const demoBadge     = document.querySelector("#demoBadge");
+const demoHeaderText= document.querySelector("#demoHeaderText");
+const demoBody      = document.querySelector("#demoBody");
+const resultTitle   = document.querySelector("#resultTitle");
+const resultSummary = document.querySelector("#resultSummary");
+const resultGrid    = document.querySelector("#resultGrid");
+
+function switchScreen(s){
+  [startScreen,playScreen,resultScreen].forEach(x=>x.classList.remove("screen-active"));
+  s.classList.add("screen-active"); window.scrollTo(0,0);
+}
+function shuffle(a){ return [...a].sort(()=>Math.random()-0.5); }
+function getChoices(id){
+  const correct=tools.find(t=>t.id===id);
+  const distractors=shuffle(tools.filter(t=>t.id!==id)).slice(0,3);
+  return shuffle([correct,...distractors]);
+}
+function renderMission(){
+  locked=false; demoOpen=false;
+  const m=missions[current];
+  roundLabel.textContent=`任務 ${current+1} / ${missions.length}`;
+  scenarioTitle.textContent=m.title; scenarioText.textContent=m.text;
+  studentAvatar.style.background=m.avatar; scoreValue.textContent=score;
+  progressBar.style.width=`${(current/missions.length)*100}%`;
+  feedbackPanel.hidden=true; demoPanel.hidden=true;
+  demoToggle.classList.remove("open"); choiceGrid.innerHTML="";
+  getChoices(m.answer).forEach(choice=>{
+    const btn=document.createElement("button");
+    btn.className="choice-card"; btn.type="button"; btn.dataset.id=choice.id;
+    btn.innerHTML=`<span class="choice-title">${choice.title}</span><span class="choice-description">${choice.description}</span>`;
+    btn.addEventListener("click",()=>chooseAnswer(btn,choice.id));
+    choiceGrid.appendChild(btn);
+  });
+}
+function renderDemo(demo){
+  demoHeader.className=`demo-header ${demo.available?"available":"coming"}`;
+  demoBadge.className=`demo-badge ${demo.available?"available":"coming"}`;
+  demoBadge.textContent=demo.badge;
+  demoHeaderText.textContent=demo.header;
+  if(demo.type==="steps"){
+    const stepsHtml=demo.steps.map((s,i)=>`
+      <li class="demo-step">
+        <span class="step-num">${i+1}</span>
+        <span class="step-text">${s}</span>
+      </li>`).join("");
+    demoBody.innerHTML=`<ol class="demo-steps">${stepsHtml}</ol><p class="demo-note">${demo.note}</p>`;
+  } else {
+    demoBody.innerHTML=`
+      <div class="wwdc-callout">
+        <p class="wwdc-callout-title">📣 WWDC 2026 預告方向</p>
+        <p class="wwdc-callout-body">${demo.wwdcDirection}</p>
+        <a class="wwdc-link" href="${demo.link}" target="_blank" rel="noopener">🔗 ${demo.linkText}</a>
+      </div>
+      <p class="demo-note" style="margin-top:14px;">💡 現時替代方案：${demo.currentAlternative}</p>`;
+  }
+}
+function chooseAnswer(button,id){
+  if(locked) return;
+  locked=true;
+  const m=missions[current];
+  const isCorrect=id===m.answer;
+  const correctTool=tools.find(t=>t.id===m.answer);
+  document.querySelectorAll(".choice-card").forEach(c=>{
+    c.disabled=true;
+    if(c.dataset.id===m.answer) c.classList.add("correct");
+  });
+  if(!isCorrect) button.classList.add("wrong");
+  if(isCorrect){ score+=100; correctTools.push(correctTool); }
+  scoreValue.textContent=score;
+  feedbackStatus.textContent=isCorrect?"✓":"!";
+  feedbackTitle.textContent=isCorrect?`正確：${correctTool.title}`:`較適合：${correctTool.title}`;
+  feedbackBody.textContent=m.feedback;
+  talkTrack.textContent=m.talk;
+  feedbackPanel.hidden=false;
+  nextButton.textContent=current===missions.length-1?"查看總結":"下一個情境";
+  renderDemo(m.demo);
+  setTimeout(()=>feedbackPanel.scrollIntoView({behavior:"smooth",block:"nearest"}),100);
+}
+demoToggle.addEventListener("click",()=>{
+  demoOpen=!demoOpen; demoPanel.hidden=!demoOpen;
+  demoToggle.classList.toggle("open",demoOpen);
+  if(demoOpen) setTimeout(()=>demoPanel.scrollIntoView({behavior:"smooth",block:"nearest"}),100);
+});
+function nextMission(){
+  current++;
+  if(current>=missions.length) showResult();
+  else renderMission();
+}
+function showResult(){
+  progressBar.style.width="100%"; switchScreen(resultScreen);
+  const percent=Math.round((score/(missions.length*100))*100);
+  resultTitle.textContent=`完成：${score} 分`;
+  resultSummary.textContent=percent>=80
+    ?"你已能把學生需求和 Apple Intelligence 功能連接起來。分享時可以直接用客人情境開場。"
+    :"建議再玩一次。目標不是背功能，而是準確判斷學生真正需要哪種幫助。";
+  const highlights=[
+    ["學習效率",  "PDF 摘要現已可用（長按文字 → Writing Tools → Summarize）；iOS 27 預告更強 Notes 整合。"],
+    ["時間管理",  "現時可用 Shortcuts 整合早晨資訊；iOS 27 預告更主動的每日摘要能力。"],
+    ["小組協作",  "Writing Tools + Reminders 現已可用；iOS 27 預告更強 Action Items 自動提取。"],
+    ["表達能力",  "Writing Tools 現已可用（Rewrite / Proofread / Make Professional）；iOS 27 預告更多語氣選擇。"],
+    ["版本比較",  "現時可分別 Summarize 兩個版本再自行對比；iOS 27 預告更強文字比較能力。"],
+    ["前線話術",  "先問學生最花時間係閱讀、溫習、寫作定小組協作，再示範對應功能。iOS 27 詳情：apple.com/os/ios"],
+  ];
+  resultGrid.innerHTML=highlights
+    .map(([t,b])=>`<article class="result-card"><h3>${t}</h3><p>${b}</p></article>`).join("");
+}
+function restart(){
+  current=0; score=0; correctTools.length=0;
+  switchScreen(playScreen); renderMission();
+}
+async function copySummary(){
+  const text=[
+    "Apple Intelligence 對學生客人的幫助：",
+    "1. PDF 摘要：現已可用，長按文字 → Writing Tools → Summarize。",
+    "2. 溫習測驗：現時可用 Writing Tools 整理筆記重點；iOS 27 預告更強 Notes 整合。",
+    "3. 早上摘要：現時用 Shortcuts 整合；iOS 27 預告更主動的每日摘要。",
+    "4. 會議動作項目：Writing Tools + Reminders 現已可用；iOS 27 預告更強提取能力。",
+    "5. 寫作與改寫：Writing Tools 現已可用；iOS 27 預告更多語氣選擇。",
+    "6. 文字差異摘要：現時可分別 Summarize 兩版本再對比；iOS 27 預告更強比較能力。",
+    "了解 iOS 27：apple.com/os/ios",
+    "介紹方法：先問學生最花時間的是閱讀、溫習、寫作還是小組協作，再示範對應功能。",
+  ].join("\n");
+  try{
+    await navigator.clipboard.writeText(text);
+    copyButton.textContent="已複製";
+  } catch {
+    const ta=document.createElement("textarea");
+    ta.value=text; ta.style.cssText="position:fixed;opacity:0;";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ document.execCommand("copy"); copyButton.textContent="已複製"; }
+    catch{ copyButton.textContent="請手動複製"; }
+    document.body.removeChild(ta);
+  }
+  setTimeout(()=>(copyButton.textContent="複製分享重點"),1200);
+}
+startButton.addEventListener("click",restart);
+restartButton.addEventListener("click",restart);
+nextButton.addEventListener("click",nextMission);
+copyButton.addEventListener("click",copySummary);
+    </script>
+  </body>
+</html>
